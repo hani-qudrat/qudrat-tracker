@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>متتبع مذاكرة القدرات</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#12335b">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="مذاكرة القدرات">
+<style>
+:root{--bg:#f4f7f6;--card:#fff;--tx:#12263f;--mu:#5d6d7e;--pr:#12335b;--gr:#1f9d6b;--bd:#dfe6e4;--bar:#cfe9de;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1b2a;--card:#172638;--tx:#e8eef5;--mu:#9fb0c3;--pr:#7fb2ff;--gr:#3fcf94;--bd:#2a3c52;--bar:#24425a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1b2a;--card:#172638;--tx:#e8eef5;--mu:#9fb0c3;--pr:#7fb2ff;--gr:#3fcf94;--bd:#2a3c52;--bar:#24425a;color-scheme:dark}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:"Segoe UI",Tahoma,"Noto Naskh Arabic",Arial,sans-serif;line-height:1.6;padding-bottom:84px}
+main{max-width:760px;margin:0 auto;padding:16px}
+h1{font-size:1.25rem;margin:4px 0 14px;color:var(--pr)}h2{font-size:1.05rem;margin:18px 0 8px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.stat b{display:block;font-size:1.6rem;color:var(--pr)}.stat span{color:var(--mu);font-size:.85rem}
+.big{font-size:3rem;text-align:center;font-variant-numeric:tabular-nums;color:var(--pr);margin:8px 0;direction:ltr}
+.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+button{font:inherit;border:0;border-radius:10px;padding:10px 16px;background:var(--pr);color:#fff;cursor:pointer}
+button.g{background:var(--gr)}button.s{background:transparent;color:var(--pr);border:1px solid var(--bd)}button.d{background:#c0392b}
+:root[data-theme="dark"] button,:root:not([data-theme="light"]) button{color:#fff}
+button:disabled{opacity:.4;cursor:default}
+.pb{height:12px;background:var(--bar);border-radius:8px;overflow:hidden}.pb i{display:block;height:100%;background:var(--gr);width:0;transition:width .4s}
+nav{position:fixed;bottom:0;inset-inline:0;display:flex;background:var(--card);border-top:1px solid var(--bd);padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px))}
+nav button{flex:1;background:none;color:var(--mu);padding:6px 2px;font-size:.78rem;border-radius:8px}nav button.on{color:var(--gr);font-weight:700}
+nav button span{display:block;font-size:1.2rem}
+.chart{display:flex;align-items:flex-end;gap:4px;height:140px;direction:rtl}
+.chart div{flex:1;text-align:center;font-size:.65rem;color:var(--mu);display:flex;flex-direction:column;justify-content:flex-end;height:100%}
+.chart i{display:block;background:var(--gr);border-radius:5px 5px 0 0;min-height:2px}
+.li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--bd);font-size:.9rem}
+.li small{color:var(--mu);display:block}
+input,select,textarea{font:inherit;padding:8px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);max-width:100%}
+textarea{width:100%;height:110px;direction:ltr;font-size:.75rem}
+label{display:block;margin:8px 0 4px;color:var(--mu);font-size:.85rem}
+.sw{width:100%;overflow-x:auto}
+#toast{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);background:var(--pr);color:#fff;padding:10px 18px;border-radius:12px;opacity:0;transition:.3s;pointer-events:none;z-index:9;max-width:90%;text-align:center}
+#toast.on{opacity:1}
+#modal{display:none;position:fixed;inset:0;background:#0008;align-items:center;justify-content:center;z-index:8}
+#modal.on{display:flex}#modal .card{width:min(92%,360px)}
+.ms{display:flex;justify-content:space-between;font-size:.8rem;color:var(--mu);margin-top:6px}.ms .ok{color:var(--gr);font-weight:700}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<div id="toast"></div>
+<div id="modal"><div class="card" id="mb"></div></div>
+<nav id="nav"></nav>
+<script>
+const $=s=>document.querySelector(s);
+const TABS=[['home','🏠','الرئيسية'],['timer','⏱️','المؤقت'],['stats','📊','الإحصائيات'],['log','📒','السجل'],['set','⚙️','الإعدادات']];
+const MSG=['ممتاز، واصل بثبات ✨','كل ساعة تقربك من هدفك 💪','أنت على الطريق الصحيح 🌟','الاستمرار سر النجاح 🎯','خطوة صغيرة كل يوم تصنع فرقاً كبيراً 🚀'];
+const START=['بسم الله، انطلق بتركيز عالٍ 🌿','وقت مبارك، أنت قادر 💙','ابدأ بقوة وسيأتيك التوفيق ✨'];
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+let S={sessions:[],timer:{st:'idle',acc:0,rs:0,ss:0},goal:2,rem:{on:false,time:'18:00',last:''},theme:'auto',done:{}};
+try{const x=JSON.parse(localStorage.getItem('qd1'));if(x)S=Object.assign(S,x)}catch(e){}
+const save=()=>{try{localStorage.setItem('qd1',JSON.stringify(S))}catch(e){}};
+let view='home',resetArm=0;
+const pad=n=>String(n).padStart(2,'0');
+const dk=t=>{const d=new Date(t);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const hms=ms=>{ms=Math.max(0,Math.floor(ms/1000));return pad(Math.floor(ms/3600))+':'+pad(Math.floor(ms%3600/60))+':'+pad(ms%60)};
+const hm=ms=>{const m=Math.round(ms/60000);return Math.floor(m/60)+' س '+pad(m%60)+' د'};
+const hr=ms=>(ms/3600000).toFixed(1);
+const tm=t=>{const d=new Date(t);return pad(d.getHours())+':'+pad(d.getMinutes())};
+const toast=m=>{const t=$('#toast');t.textContent=m;t.className='on';clearTimeout(toast.h);toast.h=setTimeout(()=>t.className='',3500)};
+function days(){const m={};S.sessions.forEach(s=>{const k=dk(s.start);m[k]=(m[k]||0)+s.dur});return m}
+function weekStart(t){const d=new Date(t);d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+1)%7));return d}
+function sumRange(a,b){let r=0;const m=days();for(const k in m){const t=new Date(k+'T00:00:00');if(t>=a&&t<b)r+=m[k]}return r}
+function elapsed(){const T=S.timer;return T.st==='run'?T.acc+Date.now()-T.rs:T.acc}
+function tStart(){const T=S.timer;if(T.st!=='idle')return;S.timer={st:'run',acc:0,rs:Date.now(),ss:Date.now()};save();toast(rnd(START));render()}
+function tPause(){const T=S.timer;if(T.st!=='run')return;T.acc+=Date.now()-T.rs;T.st='pause';save();render()}
+function tResume(){const T=S.timer;if(T.st!=='pause')return;T.rs=Date.now();T.st='run';save();render()}
+function tEnd(){const T=S.timer;if(T.st==='idle')return;const dur=elapsed(),before=S.sessions.reduce((a,s)=>a+s.dur,0);
+ if(dur>=1000){S.sessions.push({id:Date.now(),start:T.ss,end:Date.now(),dur});afterAdd(before,dur)}
+ S.timer={st:'idle',acc:0,rs:0,ss:0};save();render()}
+function afterAdd(before,dur){const t=dk(Date.now()),tot=days()[t]||0,goal=S.goal*3600000;let m='تم حفظ الجلسة: '+hm(dur);
+ const a=before/3600000,b=(before+dur)/3600000;
+ [25,50,75,100].forEach(x=>{if(a<x&&b>=x)m='🏆 مرحلة جديدة: أنجزت '+x+' ساعة!'});
+ if(tot>=goal&&!S.done[t]){S.done[t]=1;m='🎉 مبروك! حققت هدفك اليومي'}
+ toast(m)}
+function setView(v){view=v;render();scrollTo(0,0)}
+function render(){
+ $('#nav').innerHTML=TABS.map(t=>`<button class="${view===t[0]?'on':''}" onclick="setView('${t[0]}')"><span>${t[1]}</span>${t[2]}</button>`).join('');
+ const d=document.documentElement;S.theme==='auto'?d.removeAttribute('data-theme'):d.setAttribute('data-theme',S.theme);
+ $('#app').innerHTML=({home,timer,stats,log,set}[view])()}
+function home(){
+ const now=Date.now(),D=days(),today=D[dk(now)]||0,ws=weekStart(now),we=new Date(ws);we.setDate(we.getDate()+7);
+ const week=sumRange(ws,we),total=S.sessions.reduce((a,s)=>a+s.dur,0),nd=Object.keys(D).length,avg=nd?total/nd:0;
+ const pct=Math.min(100,Math.round(today/(S.goal*3600000)*100));
+ let best='—';if(nd){const k=Object.keys(D).sort((a,b)=>D[b]-D[a])[0];best=hm(D[k])+' ('+k+')'}
+ const th=total/3600000,pj=Math.min(100,th);
+ return `<h1>متتبع مذاكرة القدرات</h1>
+ <div class="card"><div class="stat"><span>إنجاز الهدف اليومي (${S.goal} س)</span><b>${pct}%</b></div><div class="pb"><i style="width:${pct}%"></i></div></div>
+ <div class="grid">
+ <div class="card stat"><span>اليوم</span><b>${hm(today)}</b></div>
+ <div class="card stat"><span>هذا الأسبوع</span><b>${hm(week)}</b></div>
+ <div class="card stat"><span>الإجمالي</span><b>${hm(total)}</b></div>
+ <div class="card stat"><span>أيام المذاكرة</span><b>${nd}</b></div>
+ <div class="card stat"><span>المتوسط اليومي</span><b>${hm(avg)}</b></div>
+ <div class="card stat"><span>أفضل يوم</span><b style="font-size:1rem">${best}</b></div></div>
+ <div class="card"><b>🏁 رحلة الوصول إلى 100 ساعة</b><div class="stat"><b>${th.toFixed(1)} / 100 ساعة</b></div><div class="pb"><i style="width:${pj}%"></i></div>
+ <div class="ms">${[25,50,75,100].map(x=>`<span class="${th>=x?'ok':''}">${th>=x?'✓ ':''}${x}</span>`).join('')}</div></div>
+ <button class="g" style="width:100%" onclick="setView('timer')">ابدأ المذاكرة ⏱️</button>`}
+function timer(){const T=S.timer;
+ return `<h1>المؤقت</h1><div class="card"><div class="big" id="tt">${hms(elapsed())}</div>
+ <p style="text-align:center;color:var(--mu);margin:0 0 12px">${T.st==='idle'?'جاهز للبدء':T.st==='run'?'جلسة جارية…':'متوقف مؤقتاً'}</p>
+ <div class="row"><button class="g" ${T.st!=='idle'?'disabled':''} onclick="tStart()">ابدأ المذاكرة</button>
+ <button class="s" ${T.st!=='run'?'disabled':''} onclick="tPause()">إيقاف مؤقت</button>
+ <button class="s" ${T.st!=='pause'?'disabled':''} onclick="tResume()">استئناف</button>
+ <button class="d" ${T.st==='idle'?'disabled':''} onclick="tEnd()">إنهاء الجلسة</button></div></div>
+ <div class="card">مذاكرة اليوم المحفوظة: <b>${hm(days()[dk(Date.now())]||0)}</b><br><small style="color:var(--mu)">الوقت محسوب بالساعة الفعلية، ويُستعاد المؤقت عند إعادة فتح الصفحة.</small></div>`}
+function bars(items,max){return `<div class="chart">${items.map(i=>`<div><span>${i[1]}</span><i style="height:${max?Math.round(i[1]/max*100*0.8):0}px;"></i><span>${i[0]}</span></div>`).join('')}</div>`}
+function stats(){
+ const now=Date.now(),D=days(),ws=weekStart(now),pw=new Date(ws);pw.setDate(pw.getDate()-7);const we=new Date(ws);we.setDate(we.getDate()+7);
+ const cw=sumRange(ws,we),lw=sumRange(pw,ws);
+ const last=[];for(let i=13;i>=0;i--){const d=new Date(now);d.setDate(d.getDate()-i);last.push([d.getDate(),+hr(D[dk(d)]||0)])}
+ const wd=['السبت','الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة'],sum=Array(7).fill(0),cnt=Array(7).fill(0);
+ for(const k in D){const i=(new Date(k+'T00:00:00').getDay()+1)%7;sum[i]+=D[k];cnt[i]++}
+ const wa=wd.map((n,i)=>[n.slice(0,3),+hr(cnt[i]?sum[i]/cnt[i]:0)]);
+ let wk='';for(let i=0;i<8;i++){const a=new Date(ws);a.setDate(a.getDate()-7*i);const b=new Date(a);b.setDate(b.getDate()+7);const e=new Date(b);e.setDate(e.getDate()-1);
+  wk+=`<div class="li"><span>${dk(a)} ← ${dk(e)}</span><b>${hm(sumRange(a,b))}</b></div>`}
+ const M={};for(const k in D){const m=k.slice(0,7);M[m]=(M[m]||0)+D[k]}
+ const mk=Object.keys(M).sort().reverse().map(m=>`<div class="li"><span>${m}</span><b>${hm(M[m])}</b></div>`).join('')||'<p style="color:var(--mu)">لا بيانات بعد</p>';
+ const nd=Object.keys(D).length,tot=S.sessions.reduce((a,s)=>a+s.dur,0);
+ const diff=cw-lw,ds=(diff>=0?'+':'−')+hm(Math.abs(diff));
+ return `<h1>الإحصائيات</h1>
+ <div class="card"><b>آخر 14 يوماً (ساعات)</b>${bars(last,Math.max(1,...last.map(x=>x[1])))}</div>
+ <div class="card"><b>الأسبوع الحالي مقابل السابق</b><div class="li"><span>الحالي</span><b>${hm(cw)}</b></div><div class="li"><span>السابق</span><b>${hm(lw)}</b></div><div class="li"><span>الفرق</span><b style="color:${diff>=0?'var(--gr)':'#c0392b'}">${ds}</b></div></div>
+ <div class="card"><b>متوسط كل يوم من الأسبوع (ساعات)</b>${bars(wa,Math.max(1,...wa.map(x=>x[1])))}</div>
+ <div class="card"><b>المتوسطات</b><div class="li"><span>اليومي</span><b>${hm(nd?tot/nd:0)}</b></div><div class="li"><span>الأسبوعي (آخر 8 أسابيع)</span><b>${hm(sumRange(new Date(new Date(ws).setDate(ws.getDate()-49)),we)/8)}</b></div></div>
+ <h2>التقرير الأسبوعي (سبت – جمعة)</h2><div class="card">${wk}</div>
+ <h2>التقرير الشهري</h2><div class="card">${mk}</div>`}
+function log(){
+ const rows=[...S.sessions].sort((a,b)=>b.start-a.start).map(s=>`<div class="li"><div>${dk(s.start)}<small>${tm(s.start)} ← ${tm(s.end)}</small></div><b>${hm(s.dur)}</b>
+ <span><button class="s" onclick="edit(${s.id})">تعديل</button> <button class="s" onclick="del(${s.id})">حذف</button></span></div>`).join('')||'<p style="color:var(--mu)">لا توجد جلسات بعد</p>';
+ return `<h1>سجل المذاكرة</h1><div class="card"><label>مجموع يوم محدد</label><input type="date" id="qd" value="${dk(Date.now())}" onchange="qday()"> <b id="qr">${hm(days()[dk(Date.now())]||0)}</b></div>
+ <button class="g" onclick="edit(0)" style="margin-bottom:10px">+ إضافة جلسة يدوياً</button><div class="card">${rows}</div>`}
+function qday(){$('#qr').textContent=hm(days()[$('#qd').value]||0)}
+let delArm=0;
+function del(id){if(delArm!==id){delArm=id;toast('اضغط حذف مرة أخرى للتأكيد');setTimeout(()=>delArm=0,4000);return}S.sessions=S.sessions.filter(s=>s.id!==id);delArm=0;save();render()}
+function edit(id){const s=S.sessions.find(x=>x.id===id)||{start:Date.now()-36e5,dur:36e5};
+ $('#mb').innerHTML=`<b>${id?'تعديل الجلسة':'إضافة جلسة'}</b><label>التاريخ</label><input type="date" id="ed" value="${dk(s.start)}"><label>وقت البداية</label><input type="time" id="et" value="${tm(s.start)}"><label>المدة بالدقائق</label><input type="number" id="em" min="1" value="${Math.round(s.dur/60000)}">
+ <div class="row" style="margin-top:14px"><button class="g" onclick="saveEd(${id})">حفظ</button><button class="s" onclick="closeM()">إلغاء</button></div>`;$('#modal').className='on'}
+function closeM(){$('#modal').className=''}
+function saveEd(id){const d=$('#ed').value,t=$('#et').value,m=+$('#em').value;if(!d||!t||!(m>0)){toast('تحقق من القيم');return}
+ const st=new Date(d+'T'+t).getTime(),dur=m*60000;
+ if(id){const s=S.sessions.find(x=>x.id===id);s.start=st;s.dur=dur;s.end=st+dur}else S.sessions.push({id:Date.now(),start:st,end:st+dur,dur});
+ save();closeM();render()}
+function set(){const g=S.goal,pre=[2,3,4].includes(g);
+ return `<h1>الإعدادات</h1>
+ <div class="card"><b>الهدف اليومي</b><label>اختر</label><select id="gs" onchange="setGoal()"><option value="2" ${g==2?'selected':''}>ساعتان</option><option value="3" ${g==3?'selected':''}>3 ساعات</option><option value="4" ${g==4?'selected':''}>4 ساعات</option><option value="c" ${pre?'':'selected'}>مخصص</option></select>
+ <input type="number" id="gc" min="0.5" step="0.5" value="${g}" style="width:90px;${pre?'display:none':''}" onchange="setGoal()"></div>
+ ${standalone()?'':`<div class="card"><b>📲 تثبيت التطبيق</b><p style="color:var(--mu);font-size:.85rem;margin:6px 0">${deferredPrompt?'ثبّت التطبيق على جهازك ليفتح بملء الشاشة ويعمل دون إنترنت.':/iphone|ipad|ipod/i.test(navigator.userAgent)?'في Safari: اضغط زر المشاركة ⬆️ ثم «إضافة إلى الشاشة الرئيسية».':'من قائمة المتصفح اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».'}</p>${deferredPrompt?'<button class="g" onclick="install()">تثبيت الآن</button>':''}</div>`}
+ <div class="card"><b>التنبيه اليومي</b><label><input type="checkbox" id="ro" ${S.rem.on?'checked':''} onchange="setRem()"> تفعيل التنبيه</label><label>الوقت</label><input type="time" id="rt" value="${S.rem.time}" onchange="setRem()">
+ <p style="color:var(--mu);font-size:.8rem">يعمل التنبيه أثناء فتح الصفحة في المتصفح.</p></div>
+ <div class="card"><b>المظهر</b><br><select id="th" onchange="S.theme=this.value;save();render()"><option value="auto" ${S.theme=='auto'?'selected':''}>تلقائي</option><option value="light" ${S.theme=='light'?'selected':''}>فاتح</option><option value="dark" ${S.theme=='dark'?'selected':''}>داكن</option></select></div>
+ <div class="card"><b>التصدير والنسخ الاحتياطي</b><div class="row" style="margin:10px 0"><button class="s" onclick="exp('csv')">عرض CSV</button><button class="s" onclick="exp('json')">نسخة احتياطية</button><button class="s" onclick="imp()">استعادة</button></div>
+ <textarea id="ta" placeholder="يظهر هنا النص للنسخ، أو الصق نسخة احتياطية للاستعادة"></textarea><div class="row" style="margin-top:8px"><button class="s" onclick="cp()">نسخ النص</button></div></div>
+ <div class="card"><button class="d" onclick="reset()" id="rb">تصفير الإحصائيات</button></div>`}
+function setGoal(){const v=$('#gs').value;if(v==='c'){$('#gc').style.display='';const c=+$('#gc').value;if(c>0)S.goal=c}else S.goal=+v;save();render()}
+function setRem(){S.rem.on=$('#ro').checked;S.rem.time=$('#rt').value;save();if(S.rem.on&&window.Notification&&Notification.permission==='default')try{Notification.requestPermission()}catch(e){}}
+function exp(t){let x;if(t==='csv')x='التاريخ,البداية,النهاية,المدة (دقائق)\n'+S.sessions.map(s=>[dk(s.start),tm(s.start),tm(s.end),(s.dur/60000).toFixed(1)].join(',')).join('\n');else x=JSON.stringify(S);$('#ta').value=x}
+function cp(){const t=$('#ta');t.select();try{document.execCommand('copy');toast('تم النسخ')}catch(e){toast('حدد النص وانسخه يدوياً')}}
+function imp(){try{const x=JSON.parse($('#ta').value);if(!Array.isArray(x.sessions))throw 0;S=Object.assign(S,x);save();render();toast('تمت الاستعادة')}catch(e){toast('الصق نسخة احتياطية صحيحة أولاً')}}
+function reset(){if(!resetArm){resetArm=1;$('#rb').textContent='اضغط مرة أخرى لتأكيد الحذف النهائي';setTimeout(()=>{resetArm=0;if($('#rb'))$('#rb').textContent='تصفير الإحصائيات'},4000);return}
+ S.sessions=[];S.done={};S.timer={st:'idle',acc:0,rs:0,ss:0};resetArm=0;save();render();toast('تم التصفير')}
+setInterval(()=>{const e=$('#tt');if(e)e.textContent=hms(elapsed());
+ if(S.rem.on){const n=new Date(),k=dk(n)+' '+S.rem.time;if(tm(n)===S.rem.time&&S.rem.last!==k){S.rem.last=k;save();toast('⏰ حان وقت المذاكرة!');try{if(Notification.permission==='granted'){const o={body:'ابدأ جلستك الآن 📚',lang:'ar',dir:'rtl'};navigator.serviceWorker&&navigator.serviceWorker.controller?navigator.serviceWorker.ready.then(r=>r.showNotification('حان وقت المذاكرة',o)):new Notification('حان وقت المذاكرة',o)}}catch(x){}}}},1000);
+let deferredPrompt=null;
+const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;if(view==='set')render()});
+addEventListener('appinstalled',()=>{deferredPrompt=null;toast('تم تثبيت التطبيق ✅');render()});
+async function install(){if(!deferredPrompt)return;deferredPrompt.prompt();try{await deferredPrompt.userChoice}catch(e){}deferredPrompt=null;render()}
+if('serviceWorker' in navigator&&location.protocol!=='file:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
+render();
+</script>
+</body>
+</html>
